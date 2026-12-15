@@ -1,0 +1,247 @@
+/* ━━━━━━━━━━━━━━━━ SCENE VIEW ━━━━━━━━━━━━━━━━ */
+#scene-view{
+  --info-w:20vw;          /* scene-info の幅（window幅の約10%） */
+  --header-h:44px;        /* scene-header の高さ（sketchDT の HEADER_H と合わせる） */
+  --info-mx:3vw;         /* text-space 左右マージン */
+  --info-mt:39px;         /* text-space 上マージン（header下端から。Figma：ヘッダーカードの上端 66 = ホームアイコンの下に余白をとる） */
+  --info-mb:20px;         /* text-space 下マージン（下window端から） */
+  position:fixed;inset:0;z-index:100;
+  background:var(--void);
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transition:opacity .6s var(--ease-out);
+}
+#scene-view.show{opacity:1;pointer-events:all}
+
+#scene-canvas-wrap{flex:1;position:relative;overflow:hidden}
+#scene-canvas-wrap canvas{display:block;width:100%!important;height:100%!important}
+
+/* Scene header bar */
+#scene-header{
+  position:absolute;top:0;left:var(--info-w);right:0;z-index:10;
+  padding:0 24px;height:var(--header-h);
+  display:flex;align-items:center;justify-content:flex-end;
+  background:linear-gradient(to bottom,rgba(3,5,14,.9),transparent);
+}
+#btn-back{
+  display:flex;align-items:center;gap:6px;
+  background:rgba(255,255,255,.08);border:none;box-shadow:0 1px 3px rgba(255,255,255,.09);   /* Figma の Back button(261215_1.2 で明るく：下敷き .05→.08、影 .06→.09) */
+  color:rgba(255,255,255,.72);font-family:var(--ff-jp);font-size:12px;font-weight:500;line-height:1.35;   /* 文字(261215_1.2：--text-2 の .55→.72、11px→12px) */
+  padding:7px 16px;border-radius:999px;cursor:pointer;   /* 余白(261215_1.2：6px 14px→7px 16px) */
+  margin-top:8px;   /* わずかに下げる(261215_1.2 で追加) */
+  transition:all .2s;
+}
+#btn-back:hover{background:rgba(255,255,255,.16);color:var(--text-1)}
+
+/* Scene info panel（シーン左側・上下いっぱい。スケッチはこの下に入り込み、α分だけ透けて見える） */
+#scene-info{
+  position:absolute;top:0;bottom:0;left:0;z-index:5;
+  width:var(--info-w);
+  /* text-space = このpaddingの内側 */
+  padding:calc(var(--header-h) + var(--info-mt)) var(--info-mx) var(--info-mb);
+  background:rgba(8,12,26,1);                                                     /* color-mix 非対応時の保険 */
+  background:color-mix(in srgb,var(--deep) calc(var(--info-alpha,.7)*100%),transparent);  /* α は mainTree.js の sceneInfo.alpha */
+  box-shadow:2px 0 12px color-mix(in srgb,var(--info-c,var(--obs-blue)) 35%,transparent);   /* フレーム線の代わりに手法カラーのドロップシャドウ(--info-c は openScene が設定) */
+  display:flex;flex-direction:column;gap:10px;
+}
+
+/* info-header（スクロールに依存せず固定）
+   ・パネルの左端から右端の少し手前まで伸びる「ヘッダーカード」の上に載せる(::before。右側だけ角丸、手法カラーの影)
+   ・title / en は左揃え、parent は「目的：〇〇」(cat は非表示)
+*/
+.info-header{flex:none;display:flex;justify-content:space-between;align-items:flex-start}
+#scene-info .info-header{                                 /* ヘッダーカードは scene-info だけ(Info popup の見出しには付けない) */
+  position:relative;isolation:isolate;
+  margin-bottom:var(--info-head-gap);
+  --info-card-pad:17px;                                  /* カードの上下の余白(Figma：39→56 / 95→113) */
+  --info-head-gap:44px;                                  /* カードの下から summ までの間隔の調整 */
+}
+#scene-info .info-header::before{
+  content:'';position:absolute;z-index:-1;
+  top:calc(-1*var(--info-card-pad));bottom:calc(-1*var(--info-card-pad));
+  left:calc(-1*var(--info-mx));right:calc(-.5*var(--info-mx));   /* 左はパネルの端まで、右はパネルの端の少し手前まで(Figma：0〜267 / 288) */
+  background:var(--deep);border-radius:0 10px 10px 0;
+  box-shadow:2px 0 14px color-mix(in srgb,var(--info-c,var(--obs-blue)) 28%,transparent);
+}
+.info-head-main{width:70%;min-width:0}                 /* title / en */
+.info-head-side{width:28%;min-width:0;display:flex;flex-direction:column;gap:4px;text-align:right}  /* parent */
+.info-title{
+  font-size:clamp(.9rem,1.25vw,1.5rem);font-weight:700;line-height:1.3;color:var(--text-1);letter-spacing:.04em;
+  overflow-wrap:anywhere;
+}
+.info-en,.info-parent,.info-cat{
+  font-size:clamp(.46rem,.6vw,.72rem);line-height:1.4;color:var(--text-1);overflow-wrap:anywhere;
+}
+.info-parent{font-weight:700}
+.info-en{margin-top:6px}
+
+/* summ ＋ セグメントコントロール ＋ desc群（ここだけスクロール） */
+.info-scroll-wrap{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}   /* 収納ボタンの基準。はみ出しを切らないよう overflow は付けない */
+.info-scroll{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;
+}
+.info-scroll::-webkit-scrollbar{width:4px}
+.info-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:2px}
+.info-summ,.info-descs .md{
+  font-size:clamp(.62rem,.8vw,.9rem);font-weight:300;line-height:1.75;color:var(--text-2);
+  overflow-wrap:anywhere;
+}
+.info-summ:empty,.info-descs .md:empty{display:none}
+.info-descs .md{margin-top:14px}   /* Figma：summ / セグメント / desc の間隔 14 */
+.info-descs .md[hidden]{display:none}
+
+/* 「より詳しく」(段階表示)は、セグメントコントロールへの置き換えでコメントアウト
+.info-more{
+  display:inline-flex;align-items:center;gap:.5em;margin-top:8px;
+  background:none;border:none;padding:0;
+  color:var(--text-3);font-family:inherit;font-size:clamp(.62rem,.8vw,.9rem);font-weight:300;
+  cursor:pointer;transition:color .2s;
+}
+.info-more:hover{color:var(--text-2)}
+.info-more .tri{width:0;height:0;border-left:.35em solid transparent;border-right:.35em solid transparent;border-top:.5em solid currentColor}
+.info-more[hidden]{display:none}
+.info-descs .info-more{margin-top:.9em}
+*/
+
+/* ── 説明の詳しさ(セグメントコントロール) ──
+   Overview = desc / Standard = desc2 / Comprehensive = desc3。押すとその説明だけを展開(mainTree.js の infoLevel)
+   ・選択中(.on)は手法カラー(--info-c)。中身のない説明のボタンは disabled
+   ・展開中のボタンをもう一度押すと収納(.on が外れ、説明は summ だけになる)
+*/
+.info-seg{
+  display:flex;margin-top:14px;padding:2px;gap:2px;
+  border-radius:999px;background:rgba(255,255,255,.06);
+}
+.seg-btn{
+  flex:1 1 auto;min-width:0;padding:.42em .45em;   /* 文字の長さに応じて幅を配分(Comprehensive が切れないように) */
+  border:none;border-radius:999px;background:none;cursor:pointer;
+  font-family:var(--ff-jp);font-size:clamp(.46rem,.58vw,.68rem);font-weight:500;letter-spacing:.02em;
+  color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background .25s var(--ease-out),color .25s,box-shadow .25s;
+}
+.seg-btn:hover:not(:disabled){color:var(--text-1)}
+.seg-btn.on{
+  color:var(--text-1);
+  background:color-mix(in srgb,var(--info-c,var(--obs-blue)) 32%,transparent);
+  box-shadow:0 1px 6px color-mix(in srgb,var(--info-c,var(--obs-blue)) 35%,transparent);
+}
+.seg-btn:disabled{opacity:.35;cursor:default}
+.seg-btn:focus-visible{outline:1px solid var(--info-c,var(--obs-blue));outline-offset:1px}
+
+/* ── 収納・展開ボタン ──
+   info-scroll の右中央から、パネルの外へ突き出した半楕円(楕円を縦に半分にした右半分)
+   ・パネルと一緒に動くので、収納後も左端に突起だけが残る。三角の向きで状態を表す
+*/
+#scene-view{
+  --toggle-w:15px;        /* 収納ボタンの幅(半楕円の横半径) */
+  --toggle-h:64px;        /* 同・高さ */
+}
+.info-toggle{
+  position:absolute;top:50%;left:calc(100% + var(--info-mx));
+  width:var(--toggle-w);height:var(--toggle-h);padding:0;
+  transform:translateY(-50%);
+  display:flex;align-items:center;justify-content:center;
+  border:none;border-radius:0 100% 100% 0 / 0 50% 50% 0;   /* 右半分の楕円 */
+  background:rgba(8,12,26,.7);
+  background:color-mix(in srgb,var(--deep) calc(var(--info-alpha,.7)*100%),transparent);
+  box-shadow:3px 0 8px color-mix(in srgb,var(--info-c,var(--obs-blue)) 30%,transparent);
+  color:var(--text-2);cursor:pointer;
+  transition:color .2s,box-shadow .2s;
+}
+.info-toggle:hover{color:var(--text-1);box-shadow:3px 0 10px color-mix(in srgb,var(--info-c,var(--obs-blue)) 55%,transparent)}
+.info-toggle .tri{                                             /* 展開中：左向き(押すと収納) */
+  width:0;height:0;margin-right:3px;
+  border-top:.3rem solid transparent;border-bottom:.3rem solid transparent;border-right:.38rem solid currentColor;
+  transition:transform .4s var(--ease-out);
+}
+#scene-view.info-collapsed .info-toggle .tri{transform:rotate(180deg)}   /* 収納中：右向き(押すと展開) */
+
+/* hint（text-space最下部・右揃え・スクロール対象外） */
+.info-hint{
+  flex:none;font-family:var(--ff-mono);font-size:clamp(.48rem,.6vw,.65rem);color:var(--text-3);
+  text-align:right;line-height:1.5;overflow-wrap:anywhere;
+}
+
+/* ── keyward ボタン ──
+   desc〜desc3 内の専門用語(mainTree.js の keywardTemplate が <button> に置換)
+   ・選択中(.on)は、ビジュアル側と同じ「白に赤枠の発光」
+*/
+.kw-btn{
+  display:inline;padding:0 .25em;margin:0 .1em;
+  background:none;border:1px solid transparent;border-bottom:1px dashed color-mix(in srgb,var(--kw-ring) 70%,transparent);
+  font:inherit;color:var(--text-1);cursor:pointer;
+  transition:background .2s,color .2s,box-shadow .2s,border-color .2s;
+}
+.kw-btn:hover{color:var(--kw-ring)}
+.kw-btn.on{
+  background:var(--kw-core);color:var(--deep);
+  border:1px solid var(--kw-ring);
+  box-shadow:0 0 8px color-mix(in srgb,var(--kw-ring) 80%,transparent);
+}
+
+/* ── scene-info 収納・展開 ──
+   収納ボタン(.info-toggle)で mainTree.js が #scene-view に info-collapsed を付け外しする(シーンのクリックでの切り替えは SCENE_CLICK_TOGGLE で選択)
+   ・scene-info は左へ収納。scene-info の幅を基準にしている #scene-header も左端まで寄る
+*/
+#scene-info{transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out)}
+#scene-header{transition:left .5s var(--ease-out)}
+#scene-view.info-collapsed #scene-info{transform:translateX(-100%);box-shadow:none}
+#scene-view.info-collapsed #scene-header{left:0}
+
+/* ── Markdown 表示 ──
+   mainTree.js の mdRender(marked)が #sc-desc〜#sc-desc3 に作る要素の見た目。適用は InfoView(scene-info)だけ
+   ・段落内の改行は <br>。引用の線は border を使わず、内側の影で表す
+   ・# 〜 ###### はパネル幅に合わせて控えめな大きさにそろえる
+*/
+.md>:first-child{margin-top:0}
+.md h1,.md h2{margin-top:1.1em;font-weight:500;color:var(--text-1);line-height:1.5;font-size:1.1em}
+.md table{margin-top:.7em;border-collapse:collapse;font-size:.92em}
+.md th,.md td{padding:.2em .5em;box-shadow:inset 0 -1px 0 rgba(255,255,255,.12);text-align:left}
+.md p,.md ul,.md ol,.md pre,.md blockquote{margin-top:.7em}
+.md h3,.md h4,.md h5,.md h6{margin-top:1.1em;font-weight:500;color:var(--text-1);line-height:1.5}
+.md h3{font-size:1.05em}
+.md h4{font-size:1em}
+.md h5,.md h6{font-size:.95em}
+.md ul,.md ol{padding-left:1.4em}
+.md li+li{margin-top:.25em}
+.md strong{font-weight:500;color:var(--text-1)}
+.md em{font-style:italic}
+.md code{font-family:var(--ff-mono);font-size:.92em;padding:.05em .35em;background:rgba(255,255,255,.07)}
+.md pre{overflow-x:auto;padding:.6em .8em;background:rgba(255,255,255,.05);scrollbar-width:thin}
+.md pre code{padding:0;background:none;white-space:pre}
+.md blockquote{padding-left:.9em;box-shadow:inset 2px 0 0 rgba(255,255,255,.2)}
+.md hr{border:none;height:1px;margin:1em 0;background:rgba(255,255,255,.15)}
+
+/* ── シーン内の要素の説明ポップアップ ──
+   sketchNN の ball などにマウスを乗せたとき、mainTree.js の tipShow がマウスの近くに出す
+*/
+#tip-popup{
+  position:fixed;z-index:120;left:0;top:0;width:max-content;max-width:280px;
+  padding:10px 14px 12px;
+  background:rgba(8,12,26,.94);
+  box-shadow:0 3px 12px color-mix(in srgb,var(--tip-c,var(--obs-blue)) 45%,transparent);
+  font-size:.72rem;line-height:1.6;color:var(--text-2);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .15s var(--ease-out),visibility .15s;
+}
+#tip-popup.show{opacity:1;visibility:visible}
+.tip-title{display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:700;color:var(--text-1);line-height:1.4}
+.tip-badge{font-family:var(--ff-mono);font-size:.55rem;font-weight:400;letter-spacing:.08em;padding:.1em .5em;border-radius:999px;background:rgba(255,255,255,.12);color:var(--text-1)}
+.tip-row{display:flex;justify-content:space-between;gap:14px;margin-top:3px}
+.tip-row .k{color:var(--text-3)}
+.tip-row .v{color:var(--text-1);font-family:var(--ff-mono);font-size:.68rem}
+.tip-line{margin-top:3px}
+.tip-line:first-child{margin-top:0;color:var(--text-1)}
+.tip-sw{display:inline-flex;align-items:center;gap:6px;font-family:var(--ff-jp)!important}   /* 文章に含まれている / いない のトグル表示 */
+.tip-sw i{position:relative;width:22px;height:11px;border-radius:6px;background:rgba(255,255,255,.14)}
+.tip-sw i::after{content:'';position:absolute;left:2px;top:2px;width:7px;height:7px;border-radius:50%;background:var(--text-3);transition:transform .2s}
+.tip-sw.on i{background:color-mix(in srgb,var(--tip-c,var(--obs-blue)) 70%,transparent)}
+.tip-sw.on i::after{transform:translateX(11px);background:#fff}
+
+/* ── デュアルモニター ──
+   本体ウィンドウ(body.dual)：scene-info は情報ウィンドウへ中身を移した空の箱になるので隠し、header とシーンを左端から使う
+   情報ウィンドウ(body.info-window)の見た目・疑似マウスのカーソルは css/dual.css
+*/
+body.dual #scene-header{left:0}
+body.dual #scene-info{display:none}

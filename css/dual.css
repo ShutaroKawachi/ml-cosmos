@@ -1,0 +1,240 @@
+/* ━━━━━━━━━━━━━━━━ DUAL MONITOR(duoMonitor) ━━━━━━━━━━━━━━━━ */
+/* 実装目的と構成は mainTree.js の「DUAL MONITOR」の冒頭のコメントを基準にする
+   ・本体ウィンドウ(body.dual)：sketch を単画面で大きく出す。疑似マウスのカーソル(#vcursor)を表示
+   ・情報ウィンドウ(body.info-window)：タッチパネル用。上部 = 見出しと概要 / 3列 = 説明・疑似マウス・ログ / 最下部 = 入力欄
+   (2026.12.08 に、以前の「中央 1080 の段に説明を流す」構成から変更。旧構成は scene-view.css の履歴を参照)
+*/
+
+/* ── 本体ウィンドウ ── */
+body.dual #start-view .n-start{visibility:hidden}   /* 「始める」は情報ウィンドウへ移す(位置を保つため visibility で隠す) */
+body.dual.vm-hide-cursor:not([data-page=start]),
+body.dual.vm-hide-cursor:not([data-page=start]) *{cursor:none!important}   /* 普通のマウスカーソルを隠す(開始画面は初期設定のため隠さない) */
+
+/* 疑似マウスのカーソル(mainTree.js の vMouse が作り、位置を translate プロパティで動かす)
+   ・--vc-size = 大きさ。押している間(.down)は少し縮んで明るく、クリック(.tap)で波紋を1回出す
+   ・位置(translate)と縮小(scale)は別のプロパティにする。CSS は translate → scale → transform の順に重ねるので、
+     位置を transform に入れると縮小が位置にも掛かってずれる(translate プロパティなら掛からない)
+   ・開始画面では出さない(疑似マウスはチュートリアルから登場)。--vc-in = 現れるまでの時間
+*/
+#vcursor{
+  --vc-size:26px;
+  position:fixed;left:0;top:0;z-index:10000;
+  width:var(--vc-size);height:var(--vc-size);margin:calc(var(--vc-size)/-2) 0 0 calc(var(--vc-size)/-2);
+  border-radius:50%;pointer-events:none;display:none;
+  border:1.5px solid rgba(255,255,255,.8);
+  background:radial-gradient(circle,rgba(255,255,255,.9) 0 2.5px,rgba(91,138,255,.2) 3.5px,transparent 72%);
+  box-shadow:0 0 12px rgba(91,138,255,.6),inset 0 0 6px rgba(91,138,255,.35);
+  --vc-in:.6s;
+  transition:scale .15s var(--ease-out),box-shadow .15s,border-color .15s,opacity var(--vc-in) var(--ease-out);
+}
+#vcursor.on{display:block}
+body[data-page=start] #vcursor{opacity:0}
+#vcursor.down{scale:.82;border-color:#fff;box-shadow:0 0 18px rgba(91,138,255,.95),inset 0 0 8px rgba(91,138,255,.6)}
+#vcursor.tap::after{
+  content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);
+  animation:vcTap .45s var(--ease-out) forwards;
+}
+@keyframes vcTap{to{transform:scale(2.4);opacity:0}}
+
+/* ── 情報ウィンドウ ──
+   Figma の 1440×900 を基準に、ウィンドウの大きさに合わせて全体を等倍で拡大縮小する(--u = Figma の 1px)
+   ・左右の余白 --iw-side の内側(幅 1296)を、上部・3列・入力欄が使う。列の間に線は引かない
+*/
+body.info-window{overflow:hidden;height:100vh;background:var(--void);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.info-window #iw-root{
+  --u:min(calc(100vw / 1440),calc(100vh / 900));                 /* Figma の 1px */
+  --iw-w:calc(1296 * var(--u));                                    /* 内容の幅 */
+  --iw-side:calc((100vw - var(--iw-w)) / 2);                       /* 左右の余白 */
+  --info-mx:var(--iw-side);
+  --iw-col-gap:calc(48 * var(--u));                                /* 列の間隔(線は引かない) */
+  --iw-col-side:.86fr;                                             /* 1列目・3列目の幅の比(外端の位置は内容の幅 --iw-w で固定) */
+  --iw-col-mid:1.28fr;                                             /* 2列目(疑似マウス)の幅の比。3列の合計は 3fr のままにする */
+  position:relative;height:100vh;
+  display:flex;flex-direction:column;gap:calc(20 * var(--u));
+  padding:calc(63 * var(--u)) var(--iw-side) calc(26 * var(--u));
+}
+
+/* 上部：見出し(.info-header)と概要(#sc-summ)。3列を横断 */
+#iw-head{flex:none}
+#iw-head .info-header{
+  position:relative;isolation:isolate;
+  --info-card-pad:calc(22 * var(--u));
+  margin-bottom:calc(40 * var(--u));
+}
+#iw-head .info-header::before{                                     /* ヘッダーカード：画面の左端から、内容の右端 +28 まで */
+  content:'';position:absolute;z-index:-1;
+  top:calc(-1*var(--info-card-pad));bottom:calc(-1*var(--info-card-pad));
+  left:calc(-1*var(--iw-side));right:calc(-28 * var(--u));
+  background:var(--deep);border-radius:0 calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  box-shadow:2px 0 14px color-mix(in srgb,var(--info-c,var(--obs-blue)) 28%,transparent);
+}
+#iw-head .info-title{font-size:calc(29 * var(--u));line-height:1.4;letter-spacing:.04em}
+#iw-head .info-en,#iw-head .info-parent,#iw-head .info-cat{font-size:calc(11.5 * var(--u));line-height:1.3}
+#iw-head .info-en{margin-top:calc(4 * var(--u))}
+/* ツリーに戻る(シーンを開いている間だけ。ヘッダーカードの右下。本体画面の #btn-back は隠す) */
+#iw-head{position:relative}
+#iw-back{
+  position:absolute;right:0;top:calc(36 * var(--u));z-index:2;display:none;
+  min-height:calc(40 * var(--u));padding:0 calc(20 * var(--u));border:none;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.06);box-shadow:0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);
+  color:var(--text-2);font-family:var(--ff-jp);font-size:calc(13 * var(--u));font-weight:500;letter-spacing:.04em;
+  transition:background .2s,color .2s,box-shadow .15s,translate .15s;
+}
+#iw-root[data-mode=scene] #iw-back{display:block}
+#iw-back:hover{background:rgba(255,255,255,.12);color:var(--text-1)}
+#iw-back:active{box-shadow:0 1px calc(2 * var(--u)) rgba(0,0,0,.4);translate:0 1px}
+body.dual #btn-back{display:none}
+#iw-head .info-summ{font-size:calc(16.5 * var(--u));line-height:1.85;max-width:calc(1100 * var(--u))}
+
+/* 3列 */
+#iw-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,var(--iw-col-side)) minmax(0,var(--iw-col-mid)) minmax(0,var(--iw-col-side));column-gap:var(--iw-col-gap)}   /* 2列目を広く、1・3列目を少し狭く */
+
+/* 1列目：説明。中身がなければ何も出さない(列の幅は残し、疑似マウスを中央に保つ) */
+#iw-c1{position:relative;min-height:0}
+#iw-c1-scroll{
+  height:100%;overflow-y:auto;overscroll-behavior:contain;padding-right:calc(8 * var(--u));
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36 * var(--u)),transparent);
+          mask-image:linear-gradient(to bottom,#000 calc(100% - 36 * var(--u)),transparent);
+}
+#iw-c1 .info-seg{margin-top:0;padding:calc(2 * var(--u))}
+#iw-c1 .seg-btn{font-size:calc(12 * var(--u));padding:calc(8 * var(--u)) calc(7 * var(--u))}   /* 指で押しやすい高さ */
+#iw-c1 .info-descs .md{font-size:calc(15 * var(--u));line-height:1.85;margin-top:calc(14 * var(--u))}
+#iw-c1 .info-descs .md:first-child{margin-top:0}
+#iw-c1 .info-hint{margin-top:calc(16 * var(--u));padding-bottom:calc(30 * var(--u));font-family:var(--ff-jp);font-size:calc(10.8 * var(--u));letter-spacing:.08em;line-height:1.4;text-align:left}
+#iw-start-slot{display:none;position:absolute;inset:0;align-items:center;justify-content:center}   /* 開始画面の「始める」(2列目の中央) */
+.info-window .node.iw-start{width:calc(150 * var(--u));height:calc(150 * var(--u))}
+.info-window .node.iw-start .n-label{font-size:calc(17 * var(--u))}
+.info-window .node.iw-start{--glow-reach:calc(40 * var(--u))}
+/* 表示の種類ごと：開始画面は「始める」だけ / ページ(チュートリアル・ツリー)はセグメントを出さない */
+#iw-root[data-mode=start] #iw-c1-scroll{display:none}
+#iw-root[data-mode=start] #iw-start-slot{display:flex;animation:iwStartIn .5s var(--ease-out)}
+@keyframes iwStartIn{from{opacity:0}}
+#iw-root:not([data-mode=scene]) #sc-seg{display:none}
+
+/* 2列目：疑似マウス(球は mainTree.js の iwPad が描く)
+   ・開始画面では球と案内を隠し、「始める」を出す。チュートリアルに入ると、球が小さい状態から広がって現れる(--pad-in = 現れるまでの時間)
+*/
+#iw-c2{position:relative;--pad-in:.7s;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(14 * var(--u));container-type:size}
+#iw-pad{width:min(100cqw,calc(100cqh - 40 * var(--u)));aspect-ratio:1;height:auto;display:block;touch-action:none;cursor:grab}
+#iw-pad,.iw-pad-hint{transition:opacity var(--pad-in) var(--ease-out),transform var(--pad-in) var(--ease-out)}
+#iw-root[data-mode=start] #iw-pad,#iw-root[data-mode=start] .iw-pad-hint{opacity:0;transform:scale(.55);pointer-events:none}
+#iw-pad:active{cursor:grabbing}
+.iw-pad-hint{font-size:calc(11 * var(--u));letter-spacing:.14em;color:var(--text-3)}
+
+/* 3列目：ログ。表示中の説明(#iw-now)は最下段(data-now=top なら最上段)、ログ(#iw-log)はその上に下から積む
+   ・表示中の説明は、カーソルが対象に乗っている間ずっと出す。離れるとログへ移る(mainTree.js の hideInfoPopup / tipHide)
+*/
+#iw-c3{min-height:0;display:flex;flex-direction:column;gap:calc(12 * var(--u))}
+#iw-root[data-now=top] #iw-now{order:-1}
+#iw-log{
+  flex:1;min-height:0;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:calc(8 * var(--u));
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 calc(60 * var(--u)));
+          mask-image:linear-gradient(to bottom,transparent,#000 calc(60 * var(--u)));
+}
+.iw-log-item{
+  flex:none;padding:calc(8 * var(--u)) calc(12 * var(--u)) calc(9 * var(--u));
+  background:color-mix(in srgb,var(--tip-c,var(--obs-blue)) 7%,rgba(8,12,26,.9));
+  font-size:calc(11 * var(--u));line-height:1.45;color:var(--text-2);
+  transition:opacity .5s var(--ease-out);
+  animation:iwLogIn .4s var(--ease-out);
+}
+.iw-log-item .tip-title{font-size:calc(13.5 * var(--u));gap:calc(8 * var(--u))}
+.iw-log-item .tip-badge{font-size:calc(8.5 * var(--u))}
+.iw-log-item .tip-row{margin-top:calc(2 * var(--u))}
+.iw-log-item .tip-row .v{font-size:calc(10.5 * var(--u))}
+.iw-log-item .tip-sw i{width:calc(20 * var(--u));height:calc(10 * var(--u))}
+.iw-log-item .tip-sw i::after{width:calc(6 * var(--u));height:calc(6 * var(--u))}
+.iw-log-item .tip-sw.on i::after{transform:translateX(calc(10 * var(--u)))}
+@keyframes iwLogIn{from{transform:translateY(calc(14 * var(--u)));opacity:0}}
+
+#iw-now{flex:none;min-height:calc(96 * var(--u));display:flex;flex-direction:column;justify-content:flex-end;gap:calc(8 * var(--u));transition:opacity .25s var(--ease-out)}
+#iw-root[data-now=top] #iw-now{justify-content:flex-start}
+.info-window #iw-now #info-popup,.info-window #iw-now #tip-popup{   /* 表示中の説明：マウスの近くではなく、この欄に置く */
+  position:relative;left:auto!important;top:auto!important;inset:auto;z-index:auto;
+  width:100%;max-width:none;display:none;opacity:1;visibility:visible;transition:none;
+  animation:iwNowIn .2s var(--ease-out);
+}
+.info-window #iw-now #info-popup.show{display:flex}
+.info-window #iw-now #tip-popup.show{display:block}
+@keyframes iwNowIn{from{opacity:0}}
+.info-window #iw-now #info-popup{
+  padding:calc(14 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));gap:calc(8 * var(--u));
+  box-shadow:0 calc(3 * var(--u)) calc(8 * var(--u)) color-mix(in srgb,var(--pop-c,var(--obs-blue)) 45%,transparent);
+}
+.info-window #iw-now #info-popup .info-title{font-size:calc(18 * var(--u));line-height:1.4}
+.info-window #iw-now #info-popup .info-en,.info-window #iw-now #info-popup .info-parent,.info-window #iw-now #info-popup .info-cat{font-size:calc(8.5 * var(--u));line-height:1.3;font-weight:400}
+.info-window #iw-now #info-popup .info-summ{font-size:calc(13 * var(--u));line-height:1.7}
+.info-window #iw-now #info-popup #ip-body{max-height:calc(260 * var(--u));overflow:hidden}
+.info-window #iw-now #tip-popup{
+  padding:calc(10 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u));
+  font-size:calc(12 * var(--u));line-height:1.45;
+  box-shadow:0 calc(3 * var(--u)) calc(8 * var(--u)) color-mix(in srgb,var(--tip-c,var(--obs-blue)) 40%,transparent);
+}
+.info-window #iw-now #tip-popup .tip-title{font-size:calc(18 * var(--u));gap:calc(8 * var(--u));line-height:1.3}
+.info-window #iw-now #tip-popup .tip-row{margin-top:calc(4 * var(--u))}
+.info-window #iw-now #tip-popup .tip-row .v{font-size:calc(12 * var(--u))}
+
+/* 最下部：入力欄(mainTree.js の sceneIO)。3列を横断。シーンが登録していなければ空(場所は残す)
+   ・押せる感の演出(主張は弱め)：下敷き = 内側へわずかに沈む影(インナーシャドウ) / トグル(ドロップダウン・送信) = 下へ落ちる淡い影(ドロップシャドウ)
+     押している間(:active)は影を浅くして 1px 沈める。影の強さは --iw-in-sink / --iw-in-lift で調整する
+*/
+#iw-input{
+  flex:none;min-height:calc(60 * var(--u));
+  display:flex;align-items:center;flex-wrap:wrap;gap:calc(10 * var(--u)) calc(16 * var(--u));
+  padding:calc(10 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)) calc(24 * var(--u));
+  border-radius:calc(30 * var(--u));
+  background:color-mix(in srgb,var(--info-c,var(--obs-blue)) 6%,rgba(255,255,255,.03));
+  font-size:calc(13 * var(--u));color:var(--text-2);
+  --iw-in-sink:inset 0 calc(2 * var(--u)) calc(7 * var(--u)) rgba(0,0,0,.42),inset 0 calc(-1 * var(--u)) 0 rgba(255,255,255,.035);   /* 下敷きの沈み */
+  --iw-in-lift:0 calc(2 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);                          /* トグルの浮き */
+  box-shadow:var(--iw-in-sink);
+}
+#iw-input:empty{visibility:hidden}
+.iw-in-title{font-weight:700;color:var(--text-1);letter-spacing:.06em;margin-right:calc(6 * var(--u))}
+.iw-in-field{display:flex;align-items:center;gap:calc(8 * var(--u))}
+.iw-in-label{color:var(--text-3);font-size:calc(11.5 * var(--u))}
+.iw-in-field select{
+  color-scheme:dark;appearance:none;-webkit-appearance:none;
+  min-height:calc(40 * var(--u));padding:0 calc(30 * var(--u)) 0 calc(14 * var(--u));
+  border:none;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='rgba(255,255,255,.5)'/%3E%3C/svg%3E") no-repeat right calc(12 * var(--u)) center/calc(9 * var(--u)) auto;
+  color:var(--text-1);font-family:var(--ff-jp);font-size:calc(14 * var(--u));
+  box-shadow:var(--iw-in-lift);transition:box-shadow .15s,translate .15s;
+}
+.iw-in-field select:active{box-shadow:0 1px calc(2 * var(--u)) rgba(0,0,0,.4);translate:0 1px}
+.iw-in-field select:focus-visible{outline:1px solid var(--info-c,var(--obs-blue));outline-offset:2px}
+.iw-in-preview{flex:1;min-width:calc(120 * var(--u));text-align:right;color:var(--text-2);font-size:calc(12.5 * var(--u));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iw-in-send{
+  min-height:calc(44 * var(--u));padding:0 calc(28 * var(--u));border:none;border-radius:999px;cursor:pointer;
+  background:color-mix(in srgb,var(--info-c,var(--obs-blue)) 42%,transparent);
+  box-shadow:var(--iw-in-lift),0 calc(2 * var(--u)) calc(9 * var(--u)) color-mix(in srgb,var(--info-c,var(--obs-blue)) 22%,transparent);
+  color:var(--text-1);font-family:var(--ff-jp);font-size:calc(14 * var(--u));font-weight:700;letter-spacing:.12em;
+  transition:background .2s,box-shadow .15s,translate .15s;
+}
+.iw-in-send:active{box-shadow:0 1px calc(2 * var(--u)) rgba(0,0,0,.4);translate:0 1px}
+.iw-in-send:disabled{opacity:.35;cursor:default}
+
+/* ── 切り替えの演出(mainTree.js の infoHub.swap) ──
+   .iw-leave の間、見出し = 上・1列目 = 左・3列目 = 右・入力欄 = 下 へ引っ込み、外すと元の位置へ戻ってくる(疑似マウスは動かさない)
+   時間は mainTree.js の IW_SWAP_MS と合わせる
+*/
+.iw-part{transition:transform .32s var(--ease-out),opacity .32s var(--ease-out)}
+.iw-leave .iw-part{opacity:0;transition-timing-function:cubic-bezier(.5,0,.75,0)}
+.iw-leave #iw-head{transform:translateY(calc(-80 * var(--u)))}
+.iw-leave #iw-c1{transform:translateX(calc(-120 * var(--u)))}
+.iw-leave #iw-c3{transform:translateX(calc(120 * var(--u)))}
+.iw-leave #iw-input{transform:translateY(calc(80 * var(--u)))}
+
+/* ── 全画面表示ボタン ── 情報ウィンドウ右上。目立たないように置く。全画面中は隠す */
+#iw-fs{
+  position:fixed;top:calc(14 * var(--u,1px));right:calc(21 * var(--u,1px));z-index:20;
+  padding:calc(6 * var(--u,1px)) calc(12 * var(--u,1px));border:none;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.05);color:var(--text-3);
+  font-family:var(--ff-jp);font-size:calc(11 * var(--u,1px));letter-spacing:.1em;
+  transition:color .2s,background .2s;
+}
+.info-window #iw-fs{--u:min(calc(100vw / 1440),calc(100vh / 900))}
+#iw-fs:hover{color:var(--text-1);background:rgba(255,255,255,.1)}
+:fullscreen #iw-fs,.iw-full #iw-fs{display:none}

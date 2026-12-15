@@ -1,0 +1,43 @@
+/* ━━━━━━━━━━━━━━━━ NODE TEXTURE（天体風のテクスチャ） ━━━━━━━━━━━━━━━━ */
+
+/* ── 天体風テクスチャ ──
+   Base node / Info node の両方(.node 全部)に、::after で縞・ノイズ・クレーターを重ねる
+   ・縞：わずかに傾けた2種類の縞(周期が違うので不規則に見える)。傾きは --tex-tilt(度)
+   ・ノイズ：インライン SVG(feTurbulence)の粒。白い粒と黒い粒の2枚。外部ファイル・ライブラリは使わない
+     粒の1マスの大きさは --nw / --nh(幅・高さ。15〜40px の範囲で node ごとに mainTree.js が設定)
+     ※ 現在はコメントアウト中(background-image / size / position / repeat のノイズ2枚分)
+   ・クレーター：暗い窪みと明るい縁の円を3つ。位置 --cNx / --cNy、大きさ --cNs
+   ・個体差：--tex-tilt と --cN○ は mainTree.js の seedTexture が node ごとに入れる(未設定でも既定値で表示)
+   ・ひし形(Info node)は ::before と同じく正方形を45°回転して作るので、縞の角度は --tex-rot で打ち消す
+   ・濃さは --tex-o(0〜1)で調整(現在 .15)
+*/
+.node{--tex-o:.15;--tex-rot:0deg}
+.node-info{--tex-rot:-45deg}
+.node>:not(.ring){position:relative;z-index:1}           /* 文字・アイコンはテクスチャの上 */
+.node::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  z-index:0;pointer-events:none;opacity:var(--tex-o);
+  background-image:
+    radial-gradient(circle closest-side,rgba(0,0,0,.34) 0,rgba(0,0,0,.26) 62%,rgba(255,255,255,.26) 80%,transparent 100%),
+    radial-gradient(circle closest-side,rgba(0,0,0,.34) 0,rgba(0,0,0,.26) 62%,rgba(255,255,255,.26) 80%,transparent 100%),
+    radial-gradient(circle closest-side,rgba(0,0,0,.34) 0,rgba(0,0,0,.26) 62%,rgba(255,255,255,.26) 80%,transparent 100%),
+    repeating-linear-gradient(calc(180deg + var(--tex-tilt,-10deg) + var(--tex-rot)),transparent 0 7%,rgba(255,255,255,.10) 7% 12%,transparent 12% 19%,rgba(0,0,0,.14) 19% 24%),
+    repeating-linear-gradient(calc(184deg + var(--tex-tilt,-10deg) + var(--tex-rot)),transparent 0 11%,rgba(0,0,0,.10) 11% 15%,rgba(255,255,255,.06) 15% 22%,transparent 22% 37%);   /* ノイズ2枚をコメントアウトしたため、ここが最後の層 */
+    /* ── ノイズ(コメントアウト) ──
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.6 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.7 0 0 0 -0.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")
+    */
+  background-size:
+    var(--c1s,22%) var(--c1s,22%),var(--c2s,16%) var(--c2s,16%),var(--c3s,12%) var(--c3s,12%),
+    100% 100%,100% 100%;   /* ノイズ分(var(--nw,28px) var(--nh,28px) ×2)はコメントアウト */
+  background-position:
+    var(--c1x,28%) var(--c1y,32%),var(--c2x,68%) var(--c2y,58%),var(--c3x,44%) var(--c3y,82%),
+    0 0,0 0;   /* ノイズ分(0 0 ×2)はコメントアウト */
+  background-repeat:no-repeat,no-repeat,no-repeat,repeat,repeat;   /* ノイズ分(repeat ×2)はコメントアウト */
+}
+/* ひし形：::before と同じ正方形を45°回転して重ねる */
+.node-info::after{
+  inset:auto;left:50%;top:50%;
+  width:70.71%;height:70.71%;border-radius:0;
+  transform:translate(-50%,-50%) rotate(45deg);
+}

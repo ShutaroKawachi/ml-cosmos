@@ -1,0 +1,414 @@
+<!--
+── 使用ライブラリ・拡張 ──
+   ・p5.js 1.9.0(CDN：cdnjs.cloudflare.com)
+       js/mainTree.js ：背景の星空(new p5 の背景キャンバス)／シーン用 p5 インスタンスの生成(launchViz)
+       js/sketches/sketch○○.js(13本すべて)：各アルゴリズムのビジュアル描画
+   ・Google Fonts(fonts.googleapis.com)：Noto Sans JP / Space Mono
+       css/base.css の --ff-jp / --ff-mono 経由で、全CSSの本文・等幅フォントとして使用
+   ・marked 12.0.2(CDN：cdn.jsdelivr.net/npm/marked@12.0.2)
+       js/mainTree.js の mdRender：scene-info(InfoView)の desc〜desc3 の Markdown 表示。自作の疑似マークダウンから置き換え
+       ドキュメント：https://marked.js.org/
+   ・天体風テクスチャ(css/texture.css)：CSS のグラデーションとインラインSVG(feTurbulence)のみ。ライブラリ・画像ファイルの追加なし
+   ・Window.open(ブラウザ標準 API)：js/mainTree.js の infoHub。デュアルモニター用の情報ウィンドウ。ライブラリの追加なし
+   ・MouseEvent / PointerEvent の合成(ブラウザ標準 API)：js/mainTree.js の vMouse。情報ウィンドウの疑似マウスで本体画面を操作する
+       ドキュメント：https://developer.mozilla.org/ja/docs/Web/API/EventTarget/dispatchEvent
+   ・CSS コンテナクエリ単位(cqw / cqh)：css/dual.css の疑似マウスの球の大きさ
+   ※ 惑星系ツリー / 収納ボタン / セグメントコントロール / sketchNN の 3D 表示 / 疑似マウスの球 / 入力欄(sceneIO)は、ライブラリを追加せず自作
+-->
+
+<!--
+全体のファイル構成
+css
+html
+JavaScript & p5
+
+
+やることリスト
+2026.06.30
+1. <audio>の追加 = 端に入れるのみならず、音を開始するボタンを必要とする。
+  └再生のON/OFFは完了
+  └buttonのビジュアル調整がなせていいないため後々対応
+    └DoIt!
+2. jsでbranchの位置を調整
+  └DoIt!
+3. buttonへのクリックによる反応サウンドを追加
+  └DoIt!
+  └音量調整は必要かも
+4. 各まとめに対してのポップアップ作成
+  └DoIt!
+
+2026.11.16
+1. ポップアップのみのボタン追加（シーン切り替え用のボタンとの区別化）
+  └DoIt!
+2. 各部品が文章内の単語に対する接触を基準として、白中央と赤枠に発光
+  └DoIt!
+
+-->
+
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ML COSMOS — 機械学習 宇宙地図</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<link rel="stylesheet" href="css/base.css"/>
+<link rel="stylesheet" href="css/audio.css"/>
+<link rel="stylesheet" href="css/bg.css"/>
+<link rel="stylesheet" href="css/tree-view.css"/>
+<link rel="stylesheet" href="css/nodes.css"/>
+<link rel="stylesheet" href="css/scene-view.css"/>
+<link rel="stylesheet" href="css/pages.css"/>
+<link rel="stylesheet" href="css/texture.css"/>
+<link rel="stylesheet" href="css/dual.css"/>
+<link rel="stylesheet" href="css/responsive.css"/>
+</head>
+<body data-page="start">
+
+<!-- 背景キャンバス -->
+<canvas id="bg"></canvas>
+
+<!-- bgm再生 -->
+ <audio id="bgm" src="bgm/c2-016_space_05.mp3" loop></audio>
+ <audio id="button_se" src="bgm/c2-014_space_03.mp3" preload="auto"></audio>
+
+<!-- ═══════════════════════════════════════ START VIEW(メインページ／開始画面) ═══════════════════════════════════════ -->
+<div id="start-view" class="page show">
+  <div class="start-col">
+    <!-- ロゴ：Figma(ml-cosmos / Logo mark / バリアント2)から書き出し(2026.12.04 更新：マークの衛星の位置)。「ML-COSMOS」の文字はアウトライン化済みのため、フォントの読み込みは不要 -->
+    <svg class="start-logo" viewBox="0 0 212 25" fill="none" role="img" aria-label="ML-COSMOS">
+        <circle cx="12.5" cy="12.5" r="5" fill="#C47FFF" fill-opacity=".9"/>
+        <circle cx="22.75" cy="11.75" r="2.25" fill="#5B8AFF"/><circle cx="11.75" cy="22.75" r="2.25" fill="#5B8AFF"/><circle cx="20.25" cy="20.25" r="2.25" fill="#5B8AFF"/>
+        <circle cx="2.25" cy="13.25" r="2.25" fill="#FF6B6B"/><circle cx="13.25" cy="2.25" r="2.25" fill="#FF6B6B"/><circle cx="5.25" cy="5.25" r="2.25" fill="#FF6B6B"/>
+        <path d="M59.78 18.26L64.86 8.22H66.42H66.4H66.7V21.44H65.3V10.4L61.36 18.26H59.78ZM54.46 21.44V11.46H54.5L55.84 14.14V21.44H54.46ZM58.82 16.86L54.46 8.22H56.02L59.62 15.32L58.82 16.86ZM74.4202 8.22H75.8002V21.44H74.4202V8.22ZM83.2402 21.44V20.14H77.2602V21.44H83.2402ZM90.9819 15.3H95.8619V16.44H90.9819V15.3ZM114.278 18.72C113.278 19.78 111.878 20.44 110.298 20.44C108.738 20.44 107.398 19.8 106.398 18.78L105.438 19.74C106.698 20.98 108.418 21.74 110.298 21.74C112.198 21.74 113.918 20.98 115.178 19.74L114.278 18.72ZM110.298 7.94C112.238 7.94 113.978 8.74 115.218 10L114.278 10.96C113.258 9.9 111.858 9.26 110.298 9.26C107.258 9.26 104.798 11.76 104.798 14.84C104.798 15.84 105.058 16.76 105.498 17.56L104.498 18.56C103.818 17.48 103.418 16.22 103.418 14.84C103.418 11.04 106.498 7.94 110.298 7.94ZM123.737 18.54C123.057 17.48 122.657 16.2 122.657 14.82C122.657 11.02 125.757 7.92 129.537 7.92C131.437 7.92 133.177 8.7 134.417 9.94L133.457 10.9C132.457 9.88 131.077 9.24 129.537 9.24C126.497 9.24 124.037 11.74 124.037 14.82C124.037 15.82 124.297 16.74 124.737 17.54L123.737 18.54ZM129.557 21.72C127.657 21.72 125.937 20.98 124.677 19.72L125.637 18.76C126.637 19.78 128.017 20.42 129.557 20.42C132.597 20.42 135.057 17.92 135.057 14.82C135.057 13.84 134.797 12.92 134.357 12.12L135.357 11.12C136.037 12.18 136.437 13.46 136.437 14.82C136.437 18.64 133.357 21.72 129.557 21.72ZM147.686 21.66C146.226 21.48 144.806 20.74 143.926 19.54L144.866 18.66C145.486 19.54 146.646 20.2 147.686 20.34C148.126 20.4 148.426 20.4 148.846 20.34C150.386 20.16 151.406 19.16 151.406 17.78C151.406 16.42 150.746 15.18 148.826 14.98L149.466 13.86L149.486 13.84C151.746 14.36 152.806 15.64 152.806 17.78C152.806 19.92 151.206 21.44 148.846 21.66C148.426 21.7 148.246 21.72 147.686 21.66ZM147.246 14.72C145.666 14.3 144.486 13.14 144.486 11.26C144.486 9.38 145.806 8.06 147.886 7.86C148.026 7.84 148.146 7.84 148.266 7.84H148.426L148.646 7.86C150.266 7.98 151.366 8.62 152.006 9.8L150.906 10.78C150.446 9.82 149.666 9.24 148.646 9.16L148.266 9.14L147.886 9.16C146.506 9.32 145.866 10.14 145.866 11.26C145.866 12.28 146.546 13.34 147.906 13.58L147.246 14.72ZM165.732 18.26L170.812 8.22H172.372H172.352H172.652V21.44H171.252V10.4L167.312 18.26H165.732ZM160.412 21.44V11.46H160.452L161.792 14.14V21.44H160.412ZM164.772 16.86L160.412 8.22H161.972L165.572 15.32L164.772 16.86ZM181.333 18.54C180.652 17.48 180.253 16.2 180.253 14.82C180.253 11.02 183.352 7.92 187.132 7.92C189.033 7.92 190.772 8.7 192.012 9.94L191.053 10.9C190.053 9.88 188.673 9.24 187.132 9.24C184.092 9.24 181.632 11.74 181.632 14.82C181.632 15.82 181.893 16.74 182.333 17.54L181.333 18.54ZM187.152 21.72C185.253 21.72 183.533 20.98 182.272 19.72L183.232 18.76C184.232 19.78 185.613 20.42 187.152 20.42C190.193 20.42 192.652 17.92 192.652 14.82C192.652 13.84 192.393 12.92 191.952 12.12L192.952 11.12C193.632 12.18 194.033 13.46 194.033 14.82C194.033 18.64 190.952 21.72 187.152 21.72ZM205.281 21.66C203.821 21.48 202.401 20.74 201.521 19.54L202.461 18.66C203.081 19.54 204.241 20.2 205.281 20.34C205.721 20.4 206.021 20.4 206.441 20.34C207.981 20.16 209.001 19.16 209.001 17.78C209.001 16.42 208.341 15.18 206.421 14.98L207.061 13.86L207.081 13.84C209.341 14.36 210.401 15.64 210.401 17.78C210.401 19.92 208.801 21.44 206.441 21.66C206.021 21.7 205.841 21.72 205.281 21.66ZM204.841 14.72C203.261 14.3 202.081 13.14 202.081 11.26C202.081 9.38 203.401 8.06 205.481 7.86C205.621 7.84 205.741 7.84 205.861 7.84H206.021L206.241 7.86C207.861 7.98 208.961 8.62 209.601 9.8L208.501 10.78C208.041 9.82 207.261 9.24 206.241 9.16L205.861 9.14L205.481 9.16C204.101 9.32 203.461 10.14 203.461 11.26C203.461 12.28 204.141 13.34 205.501 13.58L204.841 14.72Z" fill="#fff" fill-opacity=".92"/>
+      </svg>
+    <button class="node n-start" data-go="tutorial">
+      <div class="n-label">始める</div>
+    </button>
+  </div>
+  <!-- デュアルモニタートグル(開始画面でのみ設定。ON で情報ウィンドウを開く。mainTree.js の infoHub)
+       ON の間、「始める」は情報ウィンドウへ移り(css/dual.css)、本体画面は疑似マウスのカーソルで操作する -->
+  <label class="dual-toggle" title="説明やポップアップを別ウィンドウ(2枚目のモニター用)に表示">
+    <input type="checkbox" id="dual-toggle"/>
+    <span class="dual-track"></span>
+    <span class="dual-text">dual monitor</span>
+  </label>
+</div>
+
+<!-- ═══════════════════════════════════════ TUTORIAL VIEW ═══════════════════════════════════════ -->
+<div id="tutorial-view" class="page">
+  <button class="home-btn home-btn-full" aria-label="スタート画面へ戻る">
+      <svg class="logo-full" viewBox="0 0 212 25" fill="none" role="img" aria-label="ML-COSMOS">
+        <circle cx="12.5" cy="12.5" r="5" fill="#C47FFF" fill-opacity=".9"/>
+        <circle cx="22.75" cy="11.75" r="2.25" fill="#5B8AFF"/><circle cx="11.75" cy="22.75" r="2.25" fill="#5B8AFF"/><circle cx="20.25" cy="20.25" r="2.25" fill="#5B8AFF"/>
+        <circle cx="2.25" cy="13.25" r="2.25" fill="#FF6B6B"/><circle cx="13.25" cy="2.25" r="2.25" fill="#FF6B6B"/><circle cx="5.25" cy="5.25" r="2.25" fill="#FF6B6B"/>
+        <path d="M59.78 18.26L64.86 8.22H66.42H66.4H66.7V21.44H65.3V10.4L61.36 18.26H59.78ZM54.46 21.44V11.46H54.5L55.84 14.14V21.44H54.46ZM58.82 16.86L54.46 8.22H56.02L59.62 15.32L58.82 16.86ZM74.4202 8.22H75.8002V21.44H74.4202V8.22ZM83.2402 21.44V20.14H77.2602V21.44H83.2402ZM90.9819 15.3H95.8619V16.44H90.9819V15.3ZM114.278 18.72C113.278 19.78 111.878 20.44 110.298 20.44C108.738 20.44 107.398 19.8 106.398 18.78L105.438 19.74C106.698 20.98 108.418 21.74 110.298 21.74C112.198 21.74 113.918 20.98 115.178 19.74L114.278 18.72ZM110.298 7.94C112.238 7.94 113.978 8.74 115.218 10L114.278 10.96C113.258 9.9 111.858 9.26 110.298 9.26C107.258 9.26 104.798 11.76 104.798 14.84C104.798 15.84 105.058 16.76 105.498 17.56L104.498 18.56C103.818 17.48 103.418 16.22 103.418 14.84C103.418 11.04 106.498 7.94 110.298 7.94ZM123.737 18.54C123.057 17.48 122.657 16.2 122.657 14.82C122.657 11.02 125.757 7.92 129.537 7.92C131.437 7.92 133.177 8.7 134.417 9.94L133.457 10.9C132.457 9.88 131.077 9.24 129.537 9.24C126.497 9.24 124.037 11.74 124.037 14.82C124.037 15.82 124.297 16.74 124.737 17.54L123.737 18.54ZM129.557 21.72C127.657 21.72 125.937 20.98 124.677 19.72L125.637 18.76C126.637 19.78 128.017 20.42 129.557 20.42C132.597 20.42 135.057 17.92 135.057 14.82C135.057 13.84 134.797 12.92 134.357 12.12L135.357 11.12C136.037 12.18 136.437 13.46 136.437 14.82C136.437 18.64 133.357 21.72 129.557 21.72ZM147.686 21.66C146.226 21.48 144.806 20.74 143.926 19.54L144.866 18.66C145.486 19.54 146.646 20.2 147.686 20.34C148.126 20.4 148.426 20.4 148.846 20.34C150.386 20.16 151.406 19.16 151.406 17.78C151.406 16.42 150.746 15.18 148.826 14.98L149.466 13.86L149.486 13.84C151.746 14.36 152.806 15.64 152.806 17.78C152.806 19.92 151.206 21.44 148.846 21.66C148.426 21.7 148.246 21.72 147.686 21.66ZM147.246 14.72C145.666 14.3 144.486 13.14 144.486 11.26C144.486 9.38 145.806 8.06 147.886 7.86C148.026 7.84 148.146 7.84 148.266 7.84H148.426L148.646 7.86C150.266 7.98 151.366 8.62 152.006 9.8L150.906 10.78C150.446 9.82 149.666 9.24 148.646 9.16L148.266 9.14L147.886 9.16C146.506 9.32 145.866 10.14 145.866 11.26C145.866 12.28 146.546 13.34 147.906 13.58L147.246 14.72ZM165.732 18.26L170.812 8.22H172.372H172.352H172.652V21.44H171.252V10.4L167.312 18.26H165.732ZM160.412 21.44V11.46H160.452L161.792 14.14V21.44H160.412ZM164.772 16.86L160.412 8.22H161.972L165.572 15.32L164.772 16.86ZM181.333 18.54C180.652 17.48 180.253 16.2 180.253 14.82C180.253 11.02 183.352 7.92 187.132 7.92C189.033 7.92 190.772 8.7 192.012 9.94L191.053 10.9C190.053 9.88 188.673 9.24 187.132 9.24C184.092 9.24 181.632 11.74 181.632 14.82C181.632 15.82 181.893 16.74 182.333 17.54L181.333 18.54ZM187.152 21.72C185.253 21.72 183.533 20.98 182.272 19.72L183.232 18.76C184.232 19.78 185.613 20.42 187.152 20.42C190.193 20.42 192.652 17.92 192.652 14.82C192.652 13.84 192.393 12.92 191.952 12.12L192.952 11.12C193.632 12.18 194.033 13.46 194.033 14.82C194.033 18.64 190.952 21.72 187.152 21.72ZM205.281 21.66C203.821 21.48 202.401 20.74 201.521 19.54L202.461 18.66C203.081 19.54 204.241 20.2 205.281 20.34C205.721 20.4 206.021 20.4 206.441 20.34C207.981 20.16 209.001 19.16 209.001 17.78C209.001 16.42 208.341 15.18 206.421 14.98L207.061 13.86L207.081 13.84C209.341 14.36 210.401 15.64 210.401 17.78C210.401 19.92 208.801 21.44 206.441 21.66C206.021 21.7 205.841 21.72 205.281 21.66ZM204.841 14.72C203.261 14.3 202.081 13.14 202.081 11.26C202.081 9.38 203.401 8.06 205.481 7.86C205.621 7.84 205.741 7.84 205.861 7.84H206.021L206.241 7.86C207.861 7.98 208.961 8.62 209.601 9.8L208.501 10.78C208.041 9.82 207.261 9.24 206.241 9.16L205.861 9.14L205.481 9.16C204.101 9.32 203.461 10.14 203.461 11.26C203.461 12.28 204.141 13.34 205.501 13.58L204.841 14.72Z" fill="#fff" fill-opacity=".92"/>
+      </svg>
+    </button>
+  <div class="tut-list">
+    <button class="node node-info n-tut" data-id="tut1" data-c="sv" data-pop="right"><div class="n-label">機械学習<br>について</div></button>
+    <button class="node node-info n-tut" data-id="tut2" data-c="un" data-pop="right"><div class="n-label">作品の概要<br>について</div></button>
+    <button class="node node-info n-tut" data-id="tut3" data-c="ot" data-pop="right"><div class="n-label">操作方法<br>について</div></button>
+    <button class="node n-exit" id="tut-exit" data-go="tree"><div class="n-label">次へ</div></button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ TREE VIEW ═══════════════════════════════════════ -->
+<div id="tree-view" class="hide">
+  <header>
+    <div class="logo">
+      <svg class="logo-full" viewBox="0 0 212 25" fill="none" role="img" aria-label="ML-COSMOS">
+        <circle cx="12.5" cy="12.5" r="5" fill="#C47FFF" fill-opacity=".9"/>
+        <circle cx="22.75" cy="11.75" r="2.25" fill="#5B8AFF"/><circle cx="11.75" cy="22.75" r="2.25" fill="#5B8AFF"/><circle cx="20.25" cy="20.25" r="2.25" fill="#5B8AFF"/>
+        <circle cx="2.25" cy="13.25" r="2.25" fill="#FF6B6B"/><circle cx="13.25" cy="2.25" r="2.25" fill="#FF6B6B"/><circle cx="5.25" cy="5.25" r="2.25" fill="#FF6B6B"/>
+        <path d="M59.78 18.26L64.86 8.22H66.42H66.4H66.7V21.44H65.3V10.4L61.36 18.26H59.78ZM54.46 21.44V11.46H54.5L55.84 14.14V21.44H54.46ZM58.82 16.86L54.46 8.22H56.02L59.62 15.32L58.82 16.86ZM74.4202 8.22H75.8002V21.44H74.4202V8.22ZM83.2402 21.44V20.14H77.2602V21.44H83.2402ZM90.9819 15.3H95.8619V16.44H90.9819V15.3ZM114.278 18.72C113.278 19.78 111.878 20.44 110.298 20.44C108.738 20.44 107.398 19.8 106.398 18.78L105.438 19.74C106.698 20.98 108.418 21.74 110.298 21.74C112.198 21.74 113.918 20.98 115.178 19.74L114.278 18.72ZM110.298 7.94C112.238 7.94 113.978 8.74 115.218 10L114.278 10.96C113.258 9.9 111.858 9.26 110.298 9.26C107.258 9.26 104.798 11.76 104.798 14.84C104.798 15.84 105.058 16.76 105.498 17.56L104.498 18.56C103.818 17.48 103.418 16.22 103.418 14.84C103.418 11.04 106.498 7.94 110.298 7.94ZM123.737 18.54C123.057 17.48 122.657 16.2 122.657 14.82C122.657 11.02 125.757 7.92 129.537 7.92C131.437 7.92 133.177 8.7 134.417 9.94L133.457 10.9C132.457 9.88 131.077 9.24 129.537 9.24C126.497 9.24 124.037 11.74 124.037 14.82C124.037 15.82 124.297 16.74 124.737 17.54L123.737 18.54ZM129.557 21.72C127.657 21.72 125.937 20.98 124.677 19.72L125.637 18.76C126.637 19.78 128.017 20.42 129.557 20.42C132.597 20.42 135.057 17.92 135.057 14.82C135.057 13.84 134.797 12.92 134.357 12.12L135.357 11.12C136.037 12.18 136.437 13.46 136.437 14.82C136.437 18.64 133.357 21.72 129.557 21.72ZM147.686 21.66C146.226 21.48 144.806 20.74 143.926 19.54L144.866 18.66C145.486 19.54 146.646 20.2 147.686 20.34C148.126 20.4 148.426 20.4 148.846 20.34C150.386 20.16 151.406 19.16 151.406 17.78C151.406 16.42 150.746 15.18 148.826 14.98L149.466 13.86L149.486 13.84C151.746 14.36 152.806 15.64 152.806 17.78C152.806 19.92 151.206 21.44 148.846 21.66C148.426 21.7 148.246 21.72 147.686 21.66ZM147.246 14.72C145.666 14.3 144.486 13.14 144.486 11.26C144.486 9.38 145.806 8.06 147.886 7.86C148.026 7.84 148.146 7.84 148.266 7.84H148.426L148.646 7.86C150.266 7.98 151.366 8.62 152.006 9.8L150.906 10.78C150.446 9.82 149.666 9.24 148.646 9.16L148.266 9.14L147.886 9.16C146.506 9.32 145.866 10.14 145.866 11.26C145.866 12.28 146.546 13.34 147.906 13.58L147.246 14.72ZM165.732 18.26L170.812 8.22H172.372H172.352H172.652V21.44H171.252V10.4L167.312 18.26H165.732ZM160.412 21.44V11.46H160.452L161.792 14.14V21.44H160.412ZM164.772 16.86L160.412 8.22H161.972L165.572 15.32L164.772 16.86ZM181.333 18.54C180.652 17.48 180.253 16.2 180.253 14.82C180.253 11.02 183.352 7.92 187.132 7.92C189.033 7.92 190.772 8.7 192.012 9.94L191.053 10.9C190.053 9.88 188.673 9.24 187.132 9.24C184.092 9.24 181.632 11.74 181.632 14.82C181.632 15.82 181.893 16.74 182.333 17.54L181.333 18.54ZM187.152 21.72C185.253 21.72 183.533 20.98 182.272 19.72L183.232 18.76C184.232 19.78 185.613 20.42 187.152 20.42C190.193 20.42 192.652 17.92 192.652 14.82C192.652 13.84 192.393 12.92 191.952 12.12L192.952 11.12C193.632 12.18 194.033 13.46 194.033 14.82C194.033 18.64 190.952 21.72 187.152 21.72ZM205.281 21.66C203.821 21.48 202.401 20.74 201.521 19.54L202.461 18.66C203.081 19.54 204.241 20.2 205.281 20.34C205.721 20.4 206.021 20.4 206.441 20.34C207.981 20.16 209.001 19.16 209.001 17.78C209.001 16.42 208.341 15.18 206.421 14.98L207.061 13.86L207.081 13.84C209.341 14.36 210.401 15.64 210.401 17.78C210.401 19.92 208.801 21.44 206.441 21.66C206.021 21.7 205.841 21.72 205.281 21.66ZM204.841 14.72C203.261 14.3 202.081 13.14 202.081 11.26C202.081 9.38 203.401 8.06 205.481 7.86C205.621 7.84 205.741 7.84 205.861 7.84H206.021L206.241 7.86C207.861 7.98 208.961 8.62 209.601 9.8L208.501 10.78C208.041 9.82 207.261 9.24 206.241 9.16L205.861 9.14L205.481 9.16C204.101 9.32 203.461 10.14 203.461 11.26C203.461 12.28 204.141 13.34 205.501 13.58L204.841 14.72Z" fill="#fff" fill-opacity=".92"/>
+      </svg>
+    </div>
+    <div class="under-header">
+      <span class="header-sub">機械学習 · 宇宙地図</span> 
+    </div>
+
+  </header>
+
+  <div id="tree-scroll">
+    <div id="tree-root">
+
+      <!-- 線のレイヤー(円状配置。mainTree.js の radialTree が毎フレーム描く) -->
+      <svg id="tree-lines"></svg>
+
+      <!-- ROOT -->
+      <div class="nl nl-0">
+        <button class="node node-info n-root" data-id="root">
+          <div class="ring"></div>
+          <img class="n-icon" src="image/MachineLearning_icon.png">
+          <div class="n-label">機械学習</div>
+        </button>
+      </div>
+
+      <!-- <div class="conn-row"><svg class="conn-svg" id="svg-l1"></svg></div> -->
+
+      <!-- L1 -->
+      <div class="nl nl-1" id="nl1">
+        <button class="node node-info n-l1" data-id="sv" data-c="sv">
+          <img class="n-icon" src="image/SupLea_icon.png">
+          <div class="n-label">教師あり学習</div>
+          <div class="n-sub">Supervised</div>
+        </button>
+        <button class="node node-info n-l1" data-id="un" data-c="un">
+          <img class="n-icon" src="image/UnsLea_icon.png">
+          <div class="n-label">教師なし学習</div>
+          <div class="n-sub">Unsupervised</div>
+        </button>
+        <!-- <button class="node node-info n-l1" data-id="ot" data-c="ot">
+          <div class="n-icon">✨</div>
+          <div class="n-label">その他の手法</div>
+          <div class="n-sub">Others</div>
+        </button> -->
+      </div>
+
+      <!-- L2 wrap -->
+      <div id="l2-wrap">
+
+        <!-- GROUP: sv -->
+        <div class="l2-group" id="g-sv">
+          <!-- nl-2 は円状配置への変更でコメントアウト(線は L1 → L3 へ直接つなぐ)
+          <div class="conn-row"><svg class="conn-svg" id="svg-sv"></svg></div>
+          <div class="nl nl-2" id="nl2-sv">
+            <button class="node node-info n-l2" data-id="clf" data-c="sv">
+              <div class="n-icon">📊</div>
+              <div class="n-label">分類</div>
+            </button>
+            <button class="node node-info n-l2" data-id="reg" data-c="sv">
+              <div class="n-icon">📈</div>
+              <div class="n-label">回帰</div>
+            </button>
+          </div>
+          -->
+          <!-- L3 -->
+          <div class="l3-wrap" id="l3-sv">
+            <div class="l3-group" id="g-clf">
+              <!-- <div class="conn-row"><svg class="conn-svg" id="svg-clf"></svg></div> -->
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="dt" data-c="sv" data-leaf="1">  
+                <img class="n-icon" src="image/decisionTree_icon.png">
+                <div class="n-label">決定木</div>
+                </button>
+                <button class="node n-l3" data-id="rf" data-c="sv" data-leaf="1">
+                  <img class="n-icon" src="image/randomForest_icon.png">
+                  <div class="n-label">ランダム<br>フォレスト</div>
+                </button>
+                <button class="node n-l3" data-id="svm" data-c="sv" data-leaf="1">
+                  <img class="n-icon" src="image/SVM_icon.png">
+                  <div class="n-label">SVM</div>
+                </button>
+                <button class="node n-l3" data-id="nn-clf" data-c="sv" data-leaf="1">
+                  <img class="n-icon" src="image/NN_icon.png">
+                  <div class="n-label">ニューラル<br>ネット</div>
+                </button>
+              </div>
+            </div>
+            <div class="l3-group" id="g-reg">
+              <!-- <div class="conn-row"><svg class="conn-svg" id="svg-reg"></svg></div> -->
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="lr" data-c="sv" data-leaf="1">
+                  <img class="n-icon" src="image/LinReg_icon.png">
+                  <div class="n-label">線形回帰</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- GROUP: un -->
+        <div class="l2-group" id="g-un">
+          <!-- nl-2 は円状配置への変更でコメントアウト(線は L1 → L3 へ直接つなぐ)
+          <div class="conn-row"><svg class="conn-svg" id="svg-un"></svg></div>
+          <div class="nl nl-2" id="nl2-un">
+            <button class="node node-info n-l2" data-id="clu" data-c="un">
+              <div class="n-icon">🔮</div>
+              <div class="n-label">クラスタリング</div>
+            </button>
+            <button class="node node-info n-l2" data-id="dr" data-c="un">
+              <div class="n-icon">🗜</div>
+              <div class="n-label">次元削減</div>
+            </button>
+            <button class="node node-info n-l2" data-id="assoc" data-c="un">
+              <div class="n-icon">🔗</div>
+              <div class="n-label">アソシエーション</div>
+            </button>
+          </div>
+          -->
+          <!-- L3 -->
+          <div class="l3-wrap" id="l3-un">
+            <div class="l3-group" id="g-clu">
+              <!-- <div class="conn-row"><svg class="conn-svg" id="svg-clu"></svg></div> -->
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="km" data-c="un" data-leaf="1">
+                  <img class="n-icon" src="image/K-Means_icon.png">
+                  <div class="n-label">K-Means</div>
+                </button>
+                <button class="node n-l3" data-id="db" data-c="un" data-leaf="1">
+                  <img class="n-icon" src="image/DBSCAN_icon.png">
+                  <div class="n-label">DBSCAN</div>
+                </button>
+              </div>
+            </div>
+            <div class="l3-group" id="g-dr">
+              <!-- <div class="conn-row"><svg class="conn-svg" id="svg-dr"></svg></div> -->
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="pca" data-c="un" data-leaf="1">
+                  <img class="n-icon" src="image/PCA_icon.png">
+                  <div class="n-label">PCA</div>
+                </button>
+                <button class="node n-l3" data-id="tsne" data-c="un" data-leaf="1">
+                  <img class="n-icon" src="image/t-SNE_icon.png">
+                  <div class="n-label">t-SNE</div>
+                </button>
+              </div>
+            </div>
+            <div class="l3-group" id="g-assoc">
+              <!-- <div class="conn-row"><svg class="conn-svg" id="svg-assoc"></svg></div> -->
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="apr" data-c="un" data-leaf="1">
+                  <img class="n-icon" src="image/Aporiori_icon.png">
+                  <div class="n-label">Apriori</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        
+        <!-- GROUP: ot -->
+        <!-- <div class="l2-group" id="g-ot">
+          <div class="conn-row"><svg class="conn-svg" id="svg-ot"></svg></div>
+          <div class="nl nl-2" id="nl2-ot">
+            <button class="node node-info n-l2" data-id="rl" data-c="ot">
+              <div class="n-icon">🎮</div>
+              <div class="n-label">強化学習</div>
+            </button>
+            <button class="node node-info n-l2" data-id="ssl" data-c="ot">
+              <div class="n-icon">🔬</div>
+              <div class="n-label">半教師あり<br>学習</div>
+            </button>
+          </div>
+          L3
+          <div class="l3-wrap" id="l3-ot">
+            <div class="l3-group" id="g-rl">
+              <div class="conn-row"><svg class="conn-svg" id="svg-rl"></svg></div>
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="qlearn" data-c="ot" data-leaf="1">
+                  <div class="n-icon">🎯</div>
+                  <div class="n-label">Q学習</div>
+                </button>
+                <button class="node n-l3" data-id="pg" data-c="ot" data-leaf="1">
+                  <div class="n-icon">🚀</div>
+                  <div class="n-label">方策勾配法</div>
+                </button>
+              </div>
+            </div>
+            <div class="l3-group" id="g-ssl">
+              <div class="conn-row"><svg class="conn-svg" id="svg-ssl"></svg></div>
+              <div class="nl nl-3">
+                <button class="node n-l3" data-id="selfsl" data-c="ot" data-leaf="1">
+                  <div class="n-icon">🪐</div>
+                  <div class="n-label">自己教師あり</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div> 
+        -->
+
+      </div><!-- /l2-wrap -->
+    
+    </div><!-- /tree-root -->
+  </div><!-- /tree-scroll -->
+</div><!-- /tree-view -->
+
+<!-- Info node button の説明ポップアップ(Scene-info と同じ見た目。中身は mainTree.js が DATA.js から流し込む) -->
+<div id="info-popup" aria-hidden="true">
+  <div class="info-header">
+    <div class="info-head-main">
+      <div class="info-title" id="ip-title"></div>
+      <div class="info-en" id="ip-en"></div>
+    </div>
+    <div class="info-head-side">
+      <div class="info-parent" id="ip-parent"></div>
+      <div class="info-cat" id="ip-cat"></div>
+    </div>
+  </div>
+  <div id="ip-body"></div>
+</div>
+
+<!-- シーン内の要素の説明ポップアップ(sketchNN の ball / デュアル時の sketchDT の node。中身は mainTree.js の tipShow) -->
+<div id="tip-popup" aria-hidden="true"></div>
+
+<!-- ═══════════════════════════════════════ SCENE VIEW ═══════════════════════════════════════ -->
+<div id="scene-view">
+  <button class="home-btn" aria-label="スタート画面へ戻る">
+      <svg class="logo-mark" viewBox="0 0 28 28" fill="none">
+        <circle cx="14" cy="14" r="5" fill="#C47FFF" fill-opacity=".9"/>
+        <circle cx="24.25" cy="13.25" r="2.25" fill="#5B8AFF"/><circle cx="13.25" cy="24.25" r="2.25" fill="#5B8AFF"/><circle cx="22.25" cy="21.25" r="2.25" fill="#5B8AFF"/>
+        <circle cx="3.75" cy="14.75" r="2.25" fill="#FF6B6B"/><circle cx="14.75" cy="3.75" r="2.25" fill="#FF6B6B"/><circle cx="6.25" cy="6.25" r="2.25" fill="#FF6B6B"/>
+      </svg>
+    </button>
+  <div id="scene-canvas-wrap">
+    <div id="scene-header">
+      <button id="btn-back">← ツリーに戻る</button>
+    </div>
+  </div>
+  <div id="scene-info">
+    <div class="info-header">
+      <div class="info-head-main">
+        <div class="info-title" id="sc-title"></div>
+        <div class="info-en" id="sc-en"></div>
+      </div>
+      <div class="info-head-side">
+        <div class="info-parent" id="sc-parent"></div>
+        <div class="info-cat" id="sc-cat" hidden></div>   <!-- cat(sv/un)は表示しない(Figma の変更に合わせて非表示) -->
+      </div>
+    </div>
+    <div class="info-scroll-wrap">
+      <div class="info-scroll" id="sc-scroll">
+        <p class="info-summ" id="sc-summ"></p>
+        <!-- 説明の詳しさ(セグメントコントロール)。押すと対応する desc を展開、選択中をもう一度押すと収納 -->
+        <div class="info-seg" id="sc-seg" role="tablist" aria-label="説明の詳しさ">
+          <button class="seg-btn" type="button" role="tab" data-lv="0">Overview</button>
+          <button class="seg-btn" type="button" role="tab" data-lv="1">Standard</button>
+          <button class="seg-btn" type="button" role="tab" data-lv="2">Comprehensive</button>
+        </div>
+        <div class="info-descs">
+          <div class="md" id="sc-desc" hidden></div>
+          <div class="md" id="sc-desc2" hidden></div>
+          <div class="md" id="sc-desc3" hidden></div>
+        </div>
+      </div>
+      <!-- scene-info の収納・展開ボタン(右中央に突き出た半楕円) -->
+      <button class="info-toggle" id="sc-toggle" type="button" aria-label="説明パネルを収納"><span class="tri"></span></button>
+    </div>
+    <div class="info-hint" id="sc-hint"></div>
+  </div>
+</div>
+
+<script src="js/DATA.js"></script>
+<script src="js/mainTree.js"></script>
+<script src="js/sketches/sketchDT.js"></script>
+<script src="js/sketches/sketchRF.js"></script>
+<script src="js/sketches/sketchSVM.js"></script>
+<script src="js/sketches/sketchNN.js"></script>
+<script src="js/sketches/sketchLinReg.js"></script>
+<script src="js/sketches/sketchKMeans.js"></script>
+<script src="js/sketches/sketchDBSCAN.js"></script>
+<script src="js/sketches/sketchPCA.js"></script>
+<script src="js/sketches/sketchTSNE.js"></script>
+<script src="js/sketches/sketchApriori.js"></script>
+<script src="js/sketches/sketchQLearn.js"></script>
+<script src="js/sketches/sketchPG.js"></script>
+<script src="js/sketches/sketchSelfSL.js"></script>
+</body>
+</html>

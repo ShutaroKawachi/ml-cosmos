@@ -1,0 +1,185 @@
+/* ━━━━━━━━━━━━━━━━ NODE LEVELS ━━━━━━━━━━━━━━━━ */
+.nl{display:flex;align-items:center;justify-content:center}
+.nl-0{gap:0}
+.nl-1{gap:48px}
+/* .nl-2{gap:18px} */   /* nl-2 は円状配置への変更でコメントアウト */
+.nl-3{gap:10px}
+
+/* ── Base node button ── */
+.node{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border:none;cursor:pointer;border-radius:50%;background:transparent;
+  font-family:var(--ff-jp);outline:none;
+  transition:transform .25s var(--ease-out),filter .25s var(--ease-out),box-shadow .25s;
+  flex-shrink:0;
+}
+.node:hover{transform:scale(1.1)}
+.node:active{transform:scale(.94)}
+.node:focus-visible{outline:2px solid var(--obs-blue);outline-offset:4px}
+.node.active{transform:scale(1.12)}
+
+/* ── 円形グラデーション（Base node / Info node 共通）──
+   中央＝現在色(--ni を --ni-a の濃さで)をわずかに明るくしたもの(白85:15)・濃さ+10%、外端＝現在色そのまま
+   ・--ni-a は全階層で共通(root から下へ進んでも明るさは変えない)
+   ・closest-side なので、円は外周、ひし形は辺の中点で外端の色になる
+*/
+.node{
+  --ni:var(--neb-purple);--ni-a:28%;
+  --ni-grad:radial-gradient(circle closest-side,color-mix(in srgb,color-mix(in srgb,var(--ni) 85%,white) calc(var(--ni-a) + 10%),transparent),color-mix(in srgb,var(--ni) var(--ni-a),transparent));
+}
+
+.n-icon{
+  max-width: 55%;
+  height: auto;
+}
+
+/* ── ROOT ── */
+.n-root{
+  width:108px;height:108px;
+  background:radial-gradient(circle at 38% 32%,rgba(196,127,255,.35),rgba(3,5,14,.95));
+  box-shadow:0 0 20px rgba(196,127,255,.35),0 0 40px rgba(196,127,255,.1);
+  animation:rootPulse 5s ease-in-out infinite;
+}
+.n-root .n-icon{font-size:1.9rem;line-height:1}
+.n-root .n-label{font-size:.5rem;font-weight:700;letter-spacing:.1em;color:rgba(255,255,255,.7);text-transform:uppercase;margin-top:3px}
+@keyframes rootPulse{
+  0%,100%{box-shadow:0 0 20px rgba(196,127,255,.35),0 0 40px rgba(196,127,255,.1)}
+  50%{box-shadow:0 0 28px rgba(196,127,255,.55),0 0 55px rgba(196,127,255,.2)}
+}
+.ring{
+  position:absolute;inset:-9.26%;border-radius:50%;
+  border:1px solid rgba(196,127,255,.25);
+  animation:ringExpand 5s ease-in-out infinite;
+}
+@keyframes ringExpand{
+  0%,100%{transform:scale(1);opacity:.4}
+  50%{transform:scale(1.1);opacity:.08}
+}
+
+/* ── BRANCH L1 ── */
+.n-l1{width:90px;height:90px}
+.n-l1[data-c=sv]{background:radial-gradient(circle at 38% 32%,rgba(91,138,255,.2),rgba(3,5,14,.95));box-shadow:0 4px 10px rgba(91,138,255,.3)}
+.n-l1[data-c=un]{background:radial-gradient(circle at 38% 32%,rgba(255,107,107,.2),rgba(3,5,14,.95));box-shadow:0 4px 10px rgba(255,107,107,.3)}
+.n-l1[data-c=ot]{background:radial-gradient(circle at 38% 32%,rgba(255,209,102,.2),rgba(3,5,14,.95));box-shadow:0 4px 10px rgba(255,209,102,.3)}
+.n-l1 .n-icon{font-size:1.4rem;line-height:1}
+.n-l1 .n-label{font-size:.5rem;font-weight:700;letter-spacing:.06em;color:rgba(255,255,255,.8);text-transform:uppercase;text-align:center;margin-top:2px}
+.n-l1 .n-sub{font-size:.42rem;color:var(--text-3);letter-spacing:.05em}
+
+/* ── BRANCH L2 ── (nl-2 は円状配置への変更でコメントアウト)
+.n-l2{width:76px;height:76px}
+.n-l2[data-c=sv]{background:rgba(91,138,255,.1);box-shadow:0 4px 6px rgba(91,138,255,.25)}
+.n-l2[data-c=sv]:hover{background:rgba(91,138,255,.18);box-shadow:0 6px 8px rgba(91,138,255,.4)}
+.n-l2[data-c=un]{background:rgba(255,107,107,.1);box-shadow:0 4px 6px rgba(255,107,107,.25)}
+.n-l2[data-c=un]:hover{background:rgba(255,107,107,.18);box-shadow:0 6px 8px rgba(255,107,107,.4)}
+.n-l2[data-c=ot]{background:rgba(255,209,102,.1);box-shadow:0 4px 6px rgba(255,209,102,.25)}
+.n-l2[data-c=ot]:hover{background:rgba(255,209,102,.18);box-shadow:0 6px 8px rgba(255,209,102,.4)}
+.n-l2 .n-icon{font-size:1.2rem;line-height:1}
+.n-l2 .n-label{font-size:.45rem;font-weight:500;color:rgba(255,255,255,.75);text-align:center;padding:0 4px;margin-top:2px;line-height:1.3}
+
+#nl2-sv{
+  (position: absolute; ← 元からコメントアウトされていた行。入れ子のコメントを避けるため記号を外した)
+  left: 20%;
+}
+*/
+
+/* ── LEAF L3 ── */
+.n-l3{width:64px;height:64px;border-radius:50%}
+.n-l3{background:var(--ni-grad);box-shadow:0 3px 6px color-mix(in srgb,var(--ni) 25%,transparent)}
+.n-l3[data-c=sv]{--ni:var(--obs-blue)}
+.n-l3[data-c=un]{--ni:var(--red-dwarf)}
+.n-l3[data-c=ot]{--ni:var(--pulsar)}
+.n-l3:hover{--ni-a:38%;box-shadow:0 4px 9px color-mix(in srgb,var(--ni) 50%,transparent)}
+.n-l3 .n-icon{font-size:1rem;line-height:1}
+.n-l3 .n-label{font-size:.4rem;font-weight:400;color:rgba(255,255,255,.7);text-align:center;padding:0 4px;margin-top:2px;line-height:1.3}
+
+/* ── L2 groups ── */
+#l2-wrap{display:flex;align-items:flex-start;justify-content:center;gap:36px}
+.l2-group{display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.l3-wrap{display:flex;gap:12px;justify-content:center}
+.l3-group{display:flex;flex-direction:column;align-items:center}
+
+/* ── Info node button ──
+   Base node button(.node)を元に、形状だけをひし形にしたもの。円形グラデーション(--ni-grad)は共通
+   ・ひし形は ::before(正方形を45°回転)。影(ドロップ・インナーとも)は付けない
+   ・文字・アイコンは回転させない
+   ・対象：nl-0 / nl-1 の行に並ぶ node(root / L1)と、チュートリアルの .n-tut(nl-2 はコメントアウト中)
+   ・クリックの機能は持たない。マウスが乗ると #info-popup で説明を表示
+   ・色は base.css のトークン(--ni = そのnodeの基準色、--ni-a = 濃さ。全階層で共通)
+*/
+.node.node-info[data-id]{
+  width:112px;height:112px;
+  border:none;border-radius:0;background:none;box-shadow:none;cursor:default;animation:none;
+}
+.node.node-info[data-id][data-c=sv]{--ni:var(--obs-blue)}
+.node.node-info[data-id][data-c=un]{--ni:var(--red-dwarf)}
+.node.node-info[data-id][data-c=ot]{--ni:var(--pulsar)}
+.node.node-info[data-id].n-root{width:132px;height:132px}
+.node.node-info[data-id].n-l1{width:112px;height:112px}
+/* .node.node-info[data-id].n-l2{width:96px;height:96px} */   /* nl-2 はコメントアウト */
+.node-info::before{
+  content:'';position:absolute;left:50%;top:50%;
+  width:70.71%;height:70.71%;                        /* 正方形の1辺 = ひし形の対角線 ÷ √2 */
+  transform:translate(-50%,-50%) rotate(45deg);
+  background:var(--ni-grad);
+  transition:filter .25s var(--ease-out);
+}
+.node-info>*{position:relative;z-index:1}
+.node.node-info[data-id]:hover{transform:none}
+.node.node-info[data-id]:hover::before{filter:brightness(1.3)}   /* ホバー：影の代わりに少し明るく */
+.node.node-info[data-id]:active,.node.node-info[data-id].active{transform:none}
+.node-info .ring{display:none}                     /* 円形の外周リングはひし形に合わないため非表示 */
+
+/* ── Info node ポップアップ ──
+   Info node button にマウスが乗っている間だけ表示。中身は scene-view.css の info-○○ をそのまま使う
+   ・位置は mainTree.js がボタンの下(入り切らなければ上)へ置く
+*/
+#info-popup{
+  --info-alpha:.92;                                  /* 背景の不透明度(--deep に適用) */
+  position:fixed;z-index:60;width:clamp(300px,36vw,560px);   /* Figma：516 / 1440 */
+  padding:14px 16px 16px;
+  background:rgba(8,12,26,.92);                      /* color-mix 非対応時の保険 */
+  background:color-mix(in srgb,var(--deep) calc(var(--info-alpha)*100%),transparent);
+  box-shadow:0 3px 12px color-mix(in srgb,var(--pop-c,var(--neb-purple)) 40%,transparent);   /* フレーム線の代わりに同系色のドロップシャドウ。--pop-c は mainTree.js が node の色を設定 */
+  display:flex;flex-direction:column;gap:10px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .2s var(--ease-out),visibility .2s;
+}
+#info-popup.show{opacity:1;visibility:visible}
+#info-popup #ip-body{display:flex;flex-direction:column;gap:.6em}
+
+/* ── ホールドの光(.glow-node) ──
+   マウス(または疑似マウス)が node に乗っている間、node の輪郭と同じ形の光の線が外へ広がる。ツリー・開始画面・チュートリアルの node 共通
+   (以前は tree-view.css の #tree-root だけの指定。2026.12.08 に共通化)
+   ・線は輪郭から外へ動きながら薄れていき、消える。消えてから --glow-gap 後に、また輪郭から放つ(乗っている間くり返す)
+   ・線は .tree-glow の outline。outline-offset を広げるので、線の太さは変わらず形だけが外へ広がる
+     円は border-radius に沿った円、ひし形(.node-info)は ::before と同じく正方形を45°回転したもの
+   ・光の要素(.tree-glow)と .glow-node は mainTree.js の glowNode が node に1つずつ足す
+   ・光を付けた node は、乗っても押しても大きさを変えない(拡大・縮小の代わりに光で反応する)
+   ・--glow-dur = 広がって消えるまで(30 フレーム ≒ 0.5 秒 / 60fps)、--glow-gap = 消えてから次を放つまで
+     ※ keyframes の 71.43% = --glow-dur ÷ (--glow-dur + --glow-gap)。どちらかを変えたら合わせて直す
+   ・--glow-reach = 線が輪郭から離れる最大の距離、--glow-line = 線の太さ、--glow-o = 放つときの濃さ、--glow-c = 線の色(node の基準色 --ni を白に寄せたもの)
+   ・.v-hover = 疑似マウス(デュアルモニター時)が乗っている node(mainTree.js の vMouse が付け外し)。:hover と同じ扱い
+*/
+.node.glow-node{
+  isolation:isolate;                                                     /* ホバーの光(z-index:-1)を node の中に閉じる */
+  --glow-dur:.5s;--glow-gap:.2s;
+  --glow-reach:28px;--glow-line:1.5px;--glow-o:85%;
+  --glow-c:color-mix(in srgb,var(--ni) 55%,white);
+}
+.node.glow-node:hover,.node.glow-node.v-hover,.node.glow-node:active,.node.glow-node.node-info[data-id]:hover{transform:none}   /* 拡大・縮小しない */
+.node.glow-node>.tree-glow{
+  position:absolute;left:50%;top:50%;width:100%;height:100%;z-index:-1;   /* node の後ろから外へ広がる */
+  transform:translate(-50%,-50%);border-radius:50%;
+  outline:var(--glow-line) solid transparent;outline-offset:0;
+  filter:drop-shadow(0 0 3px var(--glow-c));                              /* 線のまわりの淡いにじみ(線と一緒に薄れる) */
+  pointer-events:none;
+}
+.node.glow-node.node-info>.tree-glow{                  /* ひし形：::before と同じ正方形を45°回転 */
+  width:70.71%;height:70.71%;border-radius:0;
+  transform:translate(-50%,-50%) rotate(45deg);
+}
+.node.glow-node:hover>.tree-glow,.node.glow-node.v-hover>.tree-glow{animation:treeGlow calc(var(--glow-dur) + var(--glow-gap)) ease-out infinite}
+@keyframes treeGlow{
+  0%{outline-offset:0;outline-color:color-mix(in srgb,var(--glow-c) var(--glow-o),transparent)}
+  71.43%,100%{outline-offset:var(--glow-reach);outline-color:transparent}   /* 71.43% で消え、残りの時間(--glow-gap)は何も出さない */
+}

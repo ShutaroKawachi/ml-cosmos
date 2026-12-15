@@ -1,0 +1,21 @@
+/* ━━━━━━━━━━━━━━━━ RESET & TOKENS ━━━━━━━━━━━━━━━━ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --void:#03050E;
+  --deep:#080C1A;
+  --panel:#0D1224;
+  --obs-blue:#5B8AFF;
+  --neb-purple:#C47FFF;
+  --red-dwarf:#FF6B6B;
+  --pulsar:#FFD166;
+  --quantum:#06D6A0;
+  --kw-core:rgba(255,255,255,.92);       /* keyward 選択時：発光の芯(白) */
+  --kw-ring:#ee3a3a;       /* keyward 選択時：枠と発光(赤) */
+  --text-1:rgba(255,255,255,.92);
+  --text-2:rgba(255,255,255,.55);
+  --text-3:rgba(255,255,255,.25);
+  --ff-jp:'Noto Sans JP',sans-serif;
+  --ff-mono:'Space Mono',monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+html,body{width:100%;min-height:100%;background:var(--void);color:var(--text-1);font-family:var(--ff-jp);overflow-x:hidden;-webkit-font-smoothing:antialiased}

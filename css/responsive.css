@@ -1,0 +1,11 @@
+/* ━━━━━━━━━━━━━━━━ RESPONSIVE ━━━━━━━━━━━━━━━━ */
+/* 横並びのツリー用。円状配置(tree-view.css)への変更で不要になったためコメントアウト
+@media(max-width:900px){
+  #l2-wrap{gap:16px}
+  .nl-1{gap:20px}
+  .l3-wrap{flex-wrap:wrap}
+}
+*/
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

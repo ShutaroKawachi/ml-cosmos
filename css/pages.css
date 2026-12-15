@@ -1,0 +1,111 @@
+/* ━━━━━━━━━━━━━━━━ PAGES(開始画面 / チュートリアル) ━━━━━━━━━━━━━━━━ */
+
+/* ── ページ共通 ──
+   #start-view / #tutorial-view は画面全体に重なる固定ページ。表示は .show の付け外し(mainTree.js の showPage)
+   ・ツリー(#tree-view)が裏にある間は、スクロールが出ないよう画面に固定する
+*/
+.page{
+  position:fixed;inset:0;z-index:50;
+  opacity:0;pointer-events:none;
+  transition:opacity .5s var(--ease-out);
+}
+.page.show{opacity:1;pointer-events:all}
+body:not([data-page=tree]) #tree-view{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;transform:none}
+
+/* ── 開始画面 ──
+   ページを横に5分割した2列ぶん(40%)の幅を、画面の中央に置く。その横幅いっぱいにタイトルロゴ、その直下に「始める」
+*/
+#start-view{display:grid;grid-template-columns:repeat(5,1fr);align-items:center}
+.start-col{grid-column:1 / -1;justify-self:center;width:var(--start-logo-w);display:flex;flex-direction:column;align-items:center;gap:var(--start-gap)}
+#start-view{
+  --start-logo-w:60%;               /* タイトルロゴの幅(画面幅に対する比率。Figma：863 / 1440) */
+  --start-gap:clamp(48px,15.5vh,160px); /* ロゴの下端から「始める」までの間隔(Figma：140 / 900) */
+  --start-shift:4vh;                    /* ロゴと「始める」のまとまりを中央から下へずらす量(Figma：まとまりの中心が高さの 54%) */
+}
+.start-col{position:relative;top:var(--start-shift)}
+.start-logo{
+  width:100%;height:auto;display:block;
+  filter:drop-shadow(0 3px 12px color-mix(in srgb,var(--neb-purple) 30%,transparent));
+}
+.node.n-start{
+  --ni-a:40%;
+  width:clamp(96px,9vw,132px);height:clamp(96px,9vw,132px);
+  background:var(--ni-grad);
+  box-shadow:0 4px 20px color-mix(in srgb,var(--ni) 35%,transparent);
+  animation:rootPulse 5s ease-in-out infinite;
+}
+.n-start .n-label{font-size:clamp(.8rem,1.1vw,1.1rem);font-weight:700;letter-spacing:.2em;color:var(--text-1)}
+
+/* ── チュートリアル ──
+   info node ×3(ホバーで説明)を三角形に並べ、その重心(3つの中心の平均)を画面の中央に置く(2026.12.08 の 2回目の変更)
+   遷移用の Base node(「次へ」)は、三角形の右側に置く
+   (1回目は三角形を左寄せにして「次へ」を中心線について線対称にしていたが、重心を中央にすると線対称の位置が三角形と重なるため、
+    「次へ」は 1回目と同じ位置(画面の 73.8%)に残した)
+   ・三角形の頂点：上 = 機械学習について / 左下 = 作品の概要について / 右下 = 操作方法について(DOM の順)
+   ・--tut-cx / --tut-cy = 三角形の重心。正三角形なので、上の node は重心から --tut-tri-r 上、下の2つは 1/2 下・±√3/2 横
+   ・--tut-tri-r = 重心から各 node の中心までの距離(node の大きさに対する比率で決める)
+   ・--tut-exit-x / --tut-exit-y = 「次へ」の中心
+   ・位置は left / top を node の大きさの半分だけずらして決める(transform は押したときの縮小に使われるため使わない)
+*/
+#tutorial-view{
+  --tut-size:min(150px,17vh);                      /* info node の大きさ */
+  --tut-cx:50vw;                                   /* 三角形の重心X(画面の中央) */
+  --tut-cy:50vh;                                   /* 三角形の重心Y(画面の中央) */
+  --tut-tri-r:calc(var(--tut-size)*.86);           /* 重心から頂点の node までの距離(下の2つが重ならない最小は 約 .58 倍) */
+  --tut-exit-size:calc(var(--tut-size)*.72);       /* 「次へ」の大きさ */
+  --tut-exit-x:73.8vw;                             /* 「次へ」の中心X(Figma：1063 / 1440) */
+  --tut-exit-y:50vh;                               /* 「次へ」の中心Y(三角形の重心と同じ高さ) */
+}
+.tut-list{position:absolute;inset:0;pointer-events:none}
+.tut-list>.node{position:absolute;pointer-events:auto}
+.node.node-info[data-id].n-tut{width:var(--tut-size);height:var(--tut-size)}
+.tut-list>.n-tut:nth-child(1){left:calc(var(--tut-cx) - var(--tut-size)/2);top:calc(var(--tut-cy) - var(--tut-tri-r) - var(--tut-size)/2)}                           /* 上 */
+.tut-list>.n-tut:nth-child(2){left:calc(var(--tut-cx) - var(--tut-tri-r)*.866 - var(--tut-size)/2);top:calc(var(--tut-cy) + var(--tut-tri-r)*.5 - var(--tut-size)/2)}   /* 左下 */
+.tut-list>.n-tut:nth-child(3){left:calc(var(--tut-cx) + var(--tut-tri-r)*.866 - var(--tut-size)/2);top:calc(var(--tut-cy) + var(--tut-tri-r)*.5 - var(--tut-size)/2)}   /* 右下 */
+.n-tut .n-label{font-size:clamp(.5rem,.625vw,.75rem);font-weight:700;letter-spacing:.06em;color:var(--text-1);text-align:center;line-height:1.3}   /* Figma：Bold 9px / 1440 */
+.node.n-exit{
+  --ni-a:40%;
+  width:var(--tut-exit-size);height:var(--tut-exit-size);
+  left:calc(var(--tut-exit-x) - var(--tut-exit-size)/2);top:calc(var(--tut-exit-y) - var(--tut-exit-size)/2);
+  background:var(--ni-grad);
+  box-shadow:0 4px 15px color-mix(in srgb,var(--ni) 35%,transparent);
+}
+.n-exit .n-label{font-size:clamp(.7rem,.95vw,.95rem);font-weight:700;letter-spacing:.15em;color:var(--text-1)}
+
+/* ── ホームアイコン ──
+   チュートリアル / シーンの左上。クリックでスタート画面へ戻る(ツリーは header の .logo が同じ役割)
+*/
+.home-btn{
+  position:absolute;top:14px;left:28px;z-index:20;
+  width:28px;height:28px;padding:0;
+  background:none;border:none;cursor:pointer;
+  transition:transform .25s var(--ease-out);
+}
+.home-btn:hover{transform:scale(1.15)}
+.home-btn .logo-mark{width:100%;height:100%;display:block}
+.home-btn.home-btn-full{width:212px;height:25px}   /* チュートリアル：マーク + ロゴタイプ(Figma の Logo mark / バリアント2) */
+.home-btn .logo-full{width:100%;height:100%;display:block}
+
+/* ── デュアルモニタートグル ──
+   開始画面の右下に、目立たないように置く(初期に設定するだけのもの)。ON で情報ウィンドウを開く(mainTree.js の infoHub)
+*/
+.dual-toggle{
+  position:absolute;right:22px;bottom:18px;
+  display:flex;align-items:center;gap:8px;
+  opacity:.28;cursor:pointer;user-select:none;
+  transition:opacity .3s var(--ease-out);
+}
+.dual-toggle:hover,.dual-toggle:focus-within{opacity:.7}
+.dual-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.dual-track{
+  position:relative;width:24px;height:12px;border-radius:6px;
+  background:rgba(255,255,255,.14);transition:background .25s;
+}
+.dual-track::after{
+  content:'';position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;
+  background:var(--text-2);transition:transform .25s var(--ease-out),background .25s;
+}
+.dual-toggle input:checked+.dual-track{background:color-mix(in srgb,var(--obs-blue) 55%,transparent)}
+.dual-toggle input:checked+.dual-track::after{transform:translateX(12px);background:var(--text-1)}
+.dual-toggle input:focus-visible+.dual-track{outline:1px solid var(--obs-blue);outline-offset:2px}
+.dual-text{font-family:var(--ff-mono);font-size:.55rem;letter-spacing:.12em;color:var(--text-2)}
